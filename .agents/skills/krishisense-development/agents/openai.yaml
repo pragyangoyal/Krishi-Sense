@@ -1,0 +1,4 @@
+interface:
+  display_name: "KrishiSense Development"
+  short_description: "Build and verify the farm simulation prototype"
+  default_prompt: "Use $krishisense-development to implement and test the next KrishiSense checkpoint."

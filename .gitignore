@@ -1,0 +1,17 @@
+.venv/
+.qa/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.env.*
+!.env.example
+*.db*
+*.sqlite*
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.DS_Store
+.vscode/
+.idea/
