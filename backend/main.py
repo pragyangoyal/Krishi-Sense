@@ -6,7 +6,7 @@ from time import monotonic
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -98,8 +98,16 @@ def create_app() -> FastAPI:
     app.include_router(farms.router)
     app.include_router(twin.router)
     app.include_router(weather.router)
-    if DIST.is_dir():
-        app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")
+    # A catch-all static mount would swallow API redirects and 404s.
+    if (DIST / "index.html").is_file() and (DIST / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+        @app.get("/", include_in_schema=False)
+        def dashboard() -> FileResponse:
+            return FileResponse(
+                DIST / "index.html", headers={"Cache-Control": "no-cache"}
+            )
+
     return app
 
 

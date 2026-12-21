@@ -2,6 +2,7 @@
 
 import asyncio
 import datetime as dt
+from itertools import pairwise
 from typing import Annotated
 
 import httpx
@@ -30,7 +31,7 @@ class Day(BaseModel):
     @classmethod
     def require_calendar_date(cls, value: str) -> dt.date:
         if not isinstance(value, str):
-            raise ValueError("Expected YYYY-MM-DD")
+            raise ValueError("Expected YYYY-MM-DD")  # noqa: TRY004 - Pydantic handles ValueError.
         parsed = dt.date.fromisoformat(value)
         if parsed.isoformat() != value:
             raise ValueError("Expected YYYY-MM-DD")
@@ -43,7 +44,7 @@ class Week(BaseModel):
     @field_validator("days")
     @classmethod
     def consecutive_days(cls, days: list[Day]) -> list[Day]:
-        for previous, current in zip(days, days[1:]):
+        for previous, current in pairwise(days):
             if (current.date - previous.date).days != 1:
                 raise ValueError("Expected consecutive days in chronological order")
         return days
