@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     String,
     UniqueConstraint,
     create_engine,
@@ -125,3 +126,19 @@ class SavedRun(Base):
     created_at: Mapped[str] = mapped_column(String(32), default=utc_timestamp)
     inputs: Mapped[dict] = mapped_column(JSON)
     result: Mapped[dict] = mapped_column(JSON)
+
+
+class SatelliteObservation(Base):
+    __tablename__ = "satellite_observations"
+    __table_args__ = (
+        UniqueConstraint("farm_id", "footprint", "scene_id"),
+        Index("ix_satellite_series", "farm_id", "footprint", "acquired_at", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id", ondelete="CASCADE"))
+    footprint: Mapped[str] = mapped_column(String(64))
+    scene_id: Mapped[str] = mapped_column(String(180))
+    acquired_at: Mapped[str] = mapped_column(String(32))
+    saved_at: Mapped[str] = mapped_column(String(32), default=utc_timestamp)
+    observation: Mapped[dict] = mapped_column(JSON)
+    map_png: Mapped[bytes] = mapped_column(LargeBinary)

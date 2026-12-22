@@ -647,7 +647,7 @@ function App() {
         <Modal title="Delete farm?" close={() => setRemove(null)}>
           <p>
             This permanently deletes {remove.name}, its zones, historical
-            records and saved simulations.
+            records, saved simulations and satellite observations.
           </p>
           <button className="primary danger" onClick={destroy}>
             Delete farm

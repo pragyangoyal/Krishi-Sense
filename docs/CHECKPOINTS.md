@@ -16,7 +16,7 @@ The checklist tracks exit criteria. Partial work remains unchecked. Review the e
 - [ ] M5 • Irrigation optimisation — compare with baseline and test dose and timing choices against independently measured outcomes.
 - [ ] M5 • Explanations — expose inputs, model assumptions, reasons and uncertainty.
 - [x] M6 • Zone NDVI lookup — retrieve dated Sentinel-2 reflectance and classification bands, compute a masked zone mean and browse earlier acquisitions.
-- [ ] M6 • Satellite layers — display spatial NDVI maps, retain observation series and compare zone trends across acquisitions.
+- [x] M6 • Saved NDVI maps — display masked pixel maps, retain zone observations and compare saved means across acquisitions.
 - [ ] M7 • Dashboard — navigate maps, weather, projections, interventions and historical layers on phones and desktops.
 - [ ] M7 • Alerts — verify event generation, stale data handling, deduplication and notification history.
 - [ ] M7 • Reports — export historical comparisons with units, timestamps, sources and model versions.
@@ -62,3 +62,16 @@ The satellite reader searches Earth Search for up to 20 recent scenes in a 30-da
 | Backend suite | 58 tests passed, with one existing Starlette test-client deprecation warning. Coverage includes upgrading an existing SQLite farm, replay after an edit, duplicate saves, account isolation, deletion and a masked NDVI calculation. |
 | Frontend | Both unit tests passed. The production build completed. Chrome saved and reopened a simulation, reviewed a pre-edit farm record, and exercised the satellite controls against a fixture. |
 | Live imagery | A sample rectangle from (75.850, 30.900) to (75.852, 30.902) returned scene S2B_T43REQ_20250327T054910_L2A on March 27, 2025. Mean NDVI was 0.332617 across 418 usable pixels. This validates retrieval and processing for that scene. |
+
+### Saved zone maps and trends
+
+Migration 71d943614cd0 adds owner-scoped satellite history. A successful lookup saves the native-grid PNG, scene provenance, projection, pixel spacing, acquisition timestamp, mean and usable coverage. One scene is stored per farm and footprint. Identical footprints retain history after a rename or reorder. An edited footprint has its own series. Farm deletion cascades to its images and history. Earlier summary-only lookups were transient and cannot be backfilled from the local database.
+
+The dashboard plots saved means by acquisition time, paginates the observations and reopens their maps from local storage. Grey denotes masked pixels and transparency denotes pixels outside the zone. The chart omits acquisitions without a usable mean while the table retains them. The map uses the satellite grid without basemap alignment. Lookups are user initiated.
+
+| Check | Observed result |
+| --- | --- |
+| SQLite upgrade and schema check | Backed up the local database, upgraded to 71d943614cd0 and confirmed the schema matches. |
+| Backend | 60 tests passed. New coverage checks palette classes and masks, duplicate scenes, acquisition ordering, pagination, owner access, footprint changes and deletion. Rasterio warns that PNG previews lack embedded georeferencing. The record stores the grid information separately. |
+| Frontend and browser | Both unit tests and the production build passed. Headless Chrome used two fixture acquisitions through the real save and read routes. It displayed both trend points and decoded the saved map after reload. |
+| Live imagery | The Ludhiana sample returned a 20 × 24 pixel PNG on the native 10 m grid. Its March 27, 2025 scene returned a mean NDVI of 0.332617 across 418 usable pixels. |

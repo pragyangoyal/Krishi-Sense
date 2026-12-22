@@ -12,9 +12,11 @@ The model is uncalibrated. Results depend on the starting conditions you enter. 
 4. Choose **Sign in** and **Create account** to save your own farm on this installation. Under **My farms**, select **Add farm**. Set the location, crop and model inputs for each zone. Enter area in hectares or select **Draw boundary** and click three or more corners. Saving calculates the polygon area. Use **Undo** or **Clear shape** to revise the boundary.
 
 5. In the lab for a saved farm, save the run. Open **Records** and select the farm to review its revisions and saved comparisons. Each comparison keeps the zone, weather, model version, inputs and results from the time of saving. A later farm edit creates a new revision. Deleting the farm also deletes its records.
-6. On **Overview**, select a mapped zone and use **Find observation**. Choose a UTC date to search for an acquisition in the preceding month. Use **Find earlier observation** to compare dates. Check the number of usable pixels before interpreting the zone mean.
+6. On **Overview**, select a mapped zone and use **Find and save observation**. Choose a UTC date to search the preceding 30 days. Use **Find earlier observation** to build a series. Under **Saved NDVI history**, compare the dated zone means and use **View map** to open a stored pixel map. Check usable coverage before comparing dates.
 
 The interactive maps for saved farms request OpenStreetMap tiles for the visible area. The farm pin determines forecast location. The zone polygon determines the satellite footprint. Satellite requests and live weather require internet access.
+
+Saved maps and history can reopen without requesting imagery again. The map uses the native Sentinel-2 grid, with 10 m pixels coloured by NDVI, grey for masked pixels and transparency beyond the zone. Each farm and boundary has its own series. Renaming a zone preserves the series. Redrawing it starts a different one, and restoring the original outline reopens its history. Deleting the farm also deletes its satellite records.
 
 ## Start on Windows
 
@@ -59,6 +61,9 @@ Open [the interactive API reference](http://127.0.0.1:8000/docs) or [the schema]
 | GET /api/farms/{id}/revisions | Page through farm snapshots, newest first |
 | POST or GET /api/farms/{id}/runs | Save an irrigation comparison or read earlier runs |
 | GET /api/farms/{id}/zones/{index}/ndvi | Look up a dated Sentinel-2 observation for a saved polygon |
+| POST /api/farms/{id}/zones/{index}/ndvi | Fetch and save a dated observation and pixel map |
+| GET /api/farms/{id}/zones/{index}/ndvi/history | Read the current boundary's dated observations |
+| GET /api/farms/{id}/zones/{index}/ndvi/history/{observation_id}/map | Serve an owner's saved PNG |
 
 The default SQLite file is `krishisense.db`. Back it up before changing schemas. The local database contains private records, including password hashes. Do not commit it. Set `DATABASE_URL` in the process environment for both migrations and the server to use another database. The PostgreSQL driver uses the `postgresql+psycopg` URL scheme. Polygons use JSON coordinates with geodesic area calculation in Python. PostGIS and live PostgreSQL testing are pending.
 

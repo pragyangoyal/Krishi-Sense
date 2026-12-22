@@ -72,23 +72,18 @@ const assert = require("node:assert/strict");
       await p.locator(".tiles").click({ position: { x, y } });
     await click("Save farm");
     await btn("My mapped farm").waitFor();
-    await p.route("**/ndvi?**", (route) =>
-      route.fulfill({
-        json: {
-          source: "Test fixture",
-          scene_id: "test-scene",
-          acquired_at: "2025-03-27T05:50:00Z",
-          cloud_pct: 2,
-          ndvi: 0.333,
-          clear_pixels: 418,
-          total_pixels: 418,
-          clear_pct: 100,
-        },
-      }),
-    );
-    await click("Find observation");
+    await p.getByLabel("Through date (UTC)").fill("2025-03-27");
+    await click("Find and save observation");
     await p.getByText("Mean NDVI 0.333").waitFor();
     await click("Find earlier observation");
+    await p.getByText("Mean NDVI 0.550").waitFor();
+    await p.getByRole("img", { name: /Saved mean NDVI/ }).waitFor();
+    await p.reload();
+    await btn("My mapped farm").waitFor();
+    await p.getByRole("button", { name: /View map for 2025-03-27/ }).click();
+    await p.waitForFunction(
+      () => document.querySelector(".ndvi-map img")?.naturalWidth === 2,
+    );
     await p.getByText("Mean NDVI 0.333").waitFor();
     await click("Run simulation");
     await click("Save run");
