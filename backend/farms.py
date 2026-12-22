@@ -110,6 +110,7 @@ def list_farms(
     db: DB,
     offset: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0,
     limit: Annotated[int, Query(gt=0, le=100)] = 100,
+    before_id: Annotated[int | None, Query(gt=0)] = None,
 ):
     query = (
         select(Farm)
@@ -119,6 +120,8 @@ def list_farms(
         .offset(offset)
         .limit(limit)
     )
+    if before_id is not None:
+        query = query.where(Farm.id < before_id)
     return db.scalars(query).all()
 
 

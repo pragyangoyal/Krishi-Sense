@@ -25,12 +25,18 @@ export function Weather({
   sample,
   busy,
   error,
+  historical,
+  historyStart,
+  setHistoryStart,
 }: {
   week: Week;
   live: () => void;
   sample: () => void;
   busy: boolean;
   error: string;
+  historical: () => void;
+  historyStart: string;
+  setHistoryStart: (value: string) => void;
 }) {
   const isSample = week.source === "Sample";
   return (
@@ -52,6 +58,26 @@ export function Weather({
         )}{" "}
         · {stamp(week.days[0].date)} – {stamp(week.days[6].date)}
       </p>
+      <div className="row wrap">
+        <label>
+          Historical week starting
+          <input
+            type="date"
+            value={historyStart}
+            onChange={(e) => setHistoryStart(e.target.value)}
+            max={new Date(Date.now() - 13 * 86400000)
+              .toISOString()
+              .slice(0, 10)}
+          />
+        </label>
+        <button
+          className="outline"
+          disabled={busy || !historyStart}
+          onClick={historical}
+        >
+          Load past weather
+        </button>
+      </div>
       <div className="days">
         {week.days.map(({ date, temp_c, rain_mm, et0_mm }, i) => {
           const Icon = rain_mm

@@ -97,6 +97,7 @@ def test_ownership_and_persistence(client):
     another = client.post("/api/farms", json={**FARM, "name": "Second"}).json()
     assert client.get("/api/farms?limit=1").json() == [another]
     assert client.get("/api/farms?offset=1").json() == [record]
+    assert client.get(f"/api/farms?before_id={another['id']}").json() == [record]
     assert client.get("/api/farms?limit=101").status_code == 422
     assert client.get("/api/farms").headers["cache-control"] == "no-store"
     changed = {**FARM, "zones": [{**ZONE, "name": "South", "kc": 1.2}, ZONE]}

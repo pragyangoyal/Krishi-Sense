@@ -9,6 +9,7 @@ The model is uncalibrated. Results depend on the starting conditions you enter. 
 1. Open [the dashboard](http://127.0.0.1:8000) once the server is running. Green Valley Farm, its map, starting values and weather are fictional examples.
 2. Select Zone A and open **Run simulation**. Change the dose and custom day. Check the volume, final storage, drainage and unmet demand. **Export run** saves the inputs, zone geometry if present, weather and model output as JSON.
 3. Choose **Get forecast** to send the farm coordinates to Open-Meteo. Check the source and dates before comparing. A failed request leaves the previous inputs visible with an error. Switching farms or reloading resets the weather to the sample.
+   To replay a past week, choose its start date under **Historical week starting** and load the archive series. Historical weather is retrospective input. It does not represent what a farmer knew at the time.
 4. Choose **Sign in** and **Create account** to save your own farm on this installation. Under **My farms**, select **Add farm**. Set the location, crop and model inputs for each zone. Enter area in hectares or select **Draw boundary** and click three or more corners. Saving calculates the polygon area. Use **Undo** or **Clear shape** to revise the boundary.
 
 5. In the lab for a saved farm, save the run. Open **Records** and select the farm to review its revisions and saved comparisons. Each comparison keeps the zone, weather, model version, inputs and results from the time of saving. A later farm edit creates a new revision. Deleting the farm also deletes its records.
@@ -42,9 +43,11 @@ If Python is available under a different name, use its executable for the first 
 npm test --prefix frontend
 npm run build --prefix frontend
 .\.venv\Scripts\python.exe scripts/browser_test.py
+.\.venv\Scripts\python.exe scripts/evaluate_public.py
 ```
 
 The browser test needs installed Google Chrome. It migrates a temporary SQLite database, starts a loopback server on a free port, simulates unavailable weather and map tiles, and closes the server afterwards. Live provider access is a separate manual check.
+The public-data evaluation script downloads research CSVs into the ignored `.qa` directory and reports an exploratory comparison for one plot. Its assumptions and limits are recorded in [the model documentation](docs/MODEL.md).
 
 ## API and storage
 
@@ -57,7 +60,9 @@ Open [the interactive API reference](http://127.0.0.1:8000/docs) or [the schema]
 | GET or POST /api/farms | List the signed-in owner's farms in pages of up to 100 or create one |
 | GET, PUT or DELETE /api/farms/{id} | Read, replace or remove a farm and its ordered zones |
 | GET /api/weather | Fetch seven local days by latitude and longitude |
+| GET /api/weather/history | Load seven dated days of retrospective weather |
 | POST /api/simulate | Compare four choices and an unranked repeated-dose baseline |
+| POST /api/evaluate | Compare the daily balance against independent water observations |
 | GET /api/farms/{id}/revisions | Page through farm snapshots, newest first |
 | POST or GET /api/farms/{id}/runs | Save an irrigation comparison or read earlier runs |
 | GET /api/farms/{id}/zones/{index}/ndvi | Look up a dated Sentinel-2 observation for a saved polygon |

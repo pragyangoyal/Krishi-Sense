@@ -60,16 +60,14 @@ def project(zone: Simulation, action: Action) -> Scenario:
         apply = i == scheduled or (action == "baseline" and below_threshold)
         dose = zone.dose_mm if apply else 0.0
 
-        supply = storage + day.rain_mm + dose
-        drainage += max(0.0, supply - zone.capacity_mm)
-        available = min(zone.capacity_mm, supply)
-        demand = day.et0_mm * zone.kc
-        used = min(demand, available)
-        storage = available - used
+        storage, drained, unmet = daily_balance(
+            storage, zone.capacity_mm, day.rain_mm, dose, day.et0_mm * zone.kc
+        )
+        drainage += drained
 
         closing.append(storage)
         doses.append(dose)
-        deficits.append(demand - used)
+        deficits.append(unmet)
 
     return Scenario(
         id=action,
@@ -83,6 +81,16 @@ def project(zone: Simulation, action: Action) -> Scenario:
     )
 
 
+def daily_balance(
+    storage: float, capacity: float, rain: float, irrigation: float, demand: float
+) -> tuple[float, float, float]:
+    supply = storage + rain + irrigation
+    drained = max(0.0, supply - capacity)
+    available = min(capacity, supply)
+    used = min(demand, available)
+    return available - used, drained, demand - used
+
+
 @router.post("/simulate")
 def compare(zone: Simulation) -> Comparison:
     """Compare four candidate schedules and an unranked threshold baseline."""
@@ -90,8 +98,10 @@ def compare(zone: Simulation) -> Comparison:
     candidates = [project(zone, action) for action in actions]
     best = min(candidates, key=Scenario.score)
     ties = [
-        s.id for s in candidates
-        if s.daily_irrigation_mm != best.daily_irrigation_mm and s.score() == best.score()
+        s.id
+        for s in candidates
+        if s.daily_irrigation_mm != best.daily_irrigation_mm
+        and s.score() == best.score()
     ]
     wait = candidates[0]
     rain = sum(d.rain_mm for d in zone.days)

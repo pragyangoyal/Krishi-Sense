@@ -12,7 +12,7 @@ from .auth import Owner
 from .database import DB, FarmRevision, SavedRun
 from .farms import FarmID, FarmView, ZoneData, owned_farm
 from .twin import Comparison, Simulation, compare
-from .weather import Forecast, Week
+from .weather import Forecast, HistoricalWeek, Week
 
 router = APIRouter(prefix="/api/farms", tags=["Farm records"])
 Limit = Annotated[int, Query(ge=1, le=100)]
@@ -29,12 +29,17 @@ class ForecastSnapshot(Forecast):
     source: Literal["Open-Meteo"]
 
 
+class HistoricalSnapshot(HistoricalWeek):
+    model_config = ConfigDict(extra="forbid")
+    source: Literal["Open-Meteo Historical Weather"]
+
+
 class SaveInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_id: UUID
     zone_index: int = Field(ge=0, lt=100)
     zone: ZoneData
-    weather: SampleWeek | ForecastSnapshot
+    weather: SampleWeek | ForecastSnapshot | HistoricalSnapshot
     dose_mm: float = Field(ge=0, le=500)
     delay_days: int = Field(ge=0, lt=7)
 
@@ -52,7 +57,7 @@ class RunView(BaseModel):
     revision_id: int
     zone_index: int
     zone: ZoneData
-    weather: ForecastSnapshot | SampleWeek
+    weather: ForecastSnapshot | SampleWeek | HistoricalSnapshot
     dose_mm: float
     delay_days: int
     result: Comparison

@@ -8,6 +8,7 @@ The checklist tracks exit criteria. Partial work remains unchecked. Review the e
 - [x] M2 • Farm management — save, reopen, edit and remove multiple farms with a history of changes.
 - [x] M2 • Zoning — map, edit and validate polygons, compute area and compare independently configured zones.
 - [ ] M3 • Weather — retrieve forecasts and history with location, attribution, freshness, uncertainty and visible failures.
+- [x] M3 • Historical weather replay — load a dated seven-day Open-Meteo archive series with explicit provenance.
 - [ ] M4 • Virtual sensors — check water balance, temperature and soil parameters against real data.
 - [ ] M4 • Stress assessment — calibrate zone warnings, evaluate labelled cases and explain uncertainty.
 - [ ] M5 • Digital twin — reconcile stored zone states with dated observations and reproduce past runs.
@@ -75,3 +76,11 @@ The dashboard plots saved means by acquisition time, paginates the observations 
 | Backend | 60 tests passed. New coverage checks palette classes and masks, duplicate scenes, acquisition ordering, pagination, owner access, footprint changes and deletion. Rasterio warns that PNG previews lack embedded georeferencing. The record stores the grid information separately. |
 | Frontend and browser | Both unit tests and the production build passed. Headless Chrome used two fixture acquisitions through the real save and read routes. It displayed both trend points and decoded the saved map after reload. |
 | Live imagery | The Ludhiana sample returned a 20 × 24 pixel PNG on the native 10 m grid. Its March 27, 2025 scene returned a mean NDVI of 0.332617 across 418 usable pixels. |
+
+### Historical replay and model evaluation
+
+The dashboard can load a dated seven-day historical weather series and use it in the same scenario engine. The archive series is identified separately from a forecast. The evaluation API accepts up to 366 consecutive days of rain, reference evapotranspiration, recorded irrigation and optional independent end-of-day root-zone storage. It reports signed errors, MAE and RMSE only for dates with observations. The evaluation shares the daily balance calculation with scenario simulation.
+
+An exploratory check used [SWIM2 public field data](https://github.com/MaritHendrickx/SWIM2) for plot C58157 in 2023. It ran 86 daily balances and compared four later gravimetric 0–30 cm observations. With assumed Kc 1, bulk density 1.44 g/cm³, a volumetric wilting point of 0.08 and field capacity of 0.34, MAE was 7.09 mm and RMSE 7.61 mm. Empty entries in the sparse irrigation event table were interpreted as days without recorded irrigation. This is an illustrative retrospective check with few observations, assumed parameters and no withheld site. It does not establish predictive accuracy or irrigation savings. The raw research files were inspected in the ignored QA directory. The mapping script is scripts/evaluate_public.py.
+
+The backend suite passed 62 tests. Frontend unit tests and the production build passed. A live archive request for March 1–7, 2025 returned all seven dates and required units. Live PostgreSQL and concurrent load tests are still needed before a scalability claim.

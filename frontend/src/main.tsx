@@ -69,6 +69,7 @@ function Dashboard({
   const [week, setWeek] = useState(() => demoWeek()),
     [weatherError, setWeatherError] = useState(""),
     [loading, setLoading] = useState(false);
+  const [historyStart, setHistoryStart] = useState("");
   const [choice, setChoice] = useState("custom");
   const [dose, setDose] = useState(15),
     [delay, setDelay] = useState(3);
@@ -118,6 +119,32 @@ function Dashboard({
       setLoading(false);
     }
   }
+  async function historical() {
+    if (!historyStart) return;
+    const controller = new AbortController();
+    forecast.current = controller;
+    setLoading(true);
+    setWeatherError("");
+    try {
+      setWeek(
+        await api<Week>(
+          "weather/history?latitude=" +
+            farm.latitude +
+            "&longitude=" +
+            farm.longitude +
+            "&start_date=" +
+            encodeURIComponent(historyStart),
+          "GET",
+          undefined,
+          controller.signal,
+        ),
+      );
+    } catch (error) {
+      setWeatherError((error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
   const result = response?.key === key ? response.result : undefined;
   const weather = (
     <Weather
@@ -130,6 +157,9 @@ function Dashboard({
         setWeek(demoWeek());
       }}
       live={live}
+      historical={historical}
+      historyStart={historyStart}
+      setHistoryStart={setHistoryStart}
     />
   );
   const props = { zone, week, dose, delay };
@@ -295,6 +325,8 @@ function App() {
     [remove, setRemove] = useState<Farm | null>(null),
     [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [moreFarms, setMoreFarms] = useState(false);
+  const [loadingFarms, setLoadingFarms] = useState(false);
   const farm = farms.find((f) => f.id === id) || sample;
   const lab = page === "Simulation lab";
   function go(next: Page) {
@@ -311,13 +343,9 @@ function App() {
     setReady(false);
     setModal("");
     try {
-      const records: Farm[] = [];
-      let chunk: Farm[];
-      do {
-        chunk = await api<Farm[]>("farms?offset=" + records.length);
-        records.push(...chunk);
-      } while (chunk.length === 100);
+      const records = await api<Farm[]>("farms?offset=0&limit=100");
       setFarms(records);
+      setMoreFarms(records.length === 100);
       choose(records[0]?.id || 0);
       if (!records.length) go("My farms");
     } catch (e) {
@@ -325,6 +353,25 @@ function App() {
     } finally {
       setEmail(mail);
       setReady(true);
+    }
+  }
+  async function loadFarms() {
+    setLoadingFarms(true);
+    try {
+      const last = farms[farms.length - 1]?.id;
+      if (!last) return;
+      const next = await api<Farm[]>("farms?before_id=" + last + "&limit=100");
+      setFarms((current) => [
+        ...current,
+        ...next.filter(
+          (row) => !current.some((existing) => existing.id === row.id),
+        ),
+      ]);
+      setMoreFarms(next.length === 100);
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setLoadingFarms(false);
     }
   }
   useEffect(() => {
@@ -515,6 +562,15 @@ function App() {
                   </div>
                 </section>
               ))}
+              {moreFarms && (
+                <button
+                  className="outline"
+                  disabled={loadingFarms}
+                  onClick={loadFarms}
+                >
+                  {loadingFarms ? "Loading farms…" : "Load more farms"}
+                </button>
+              )}
             </div>
           </>
         ) : (

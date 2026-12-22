@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 router = APIRouter(prefix="/api", tags=["Weather"])
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 HORIZON = 7
 DAILY_UNITS = {
     "rain_sum": "mm",
@@ -58,6 +59,10 @@ class Forecast(Week):
     grid_longitude: float = Field(ge=-180, le=180)
 
 
+class HistoricalWeek(Forecast):
+    source: str = "Open-Meteo Historical Weather"
+
+
 def parse_forecast(data: dict, fetched_at: dt.datetime) -> Forecast:
     """Reject stale, incomplete or mislabelled data rather than filling gaps."""
     daily = data["daily"]
@@ -94,6 +99,67 @@ def parse_forecast(data: dict, fetched_at: dt.datetime) -> Forecast:
     )
 
 
+def parse_history(
+    data: dict, fetched_at: dt.datetime, start: dt.date
+) -> HistoricalWeek:
+    daily = data["daily"]
+    if len(daily["time"]) != HORIZON or daily["time"][0] != start.isoformat():
+        raise ValueError("Wrong historical start date")
+    for key, unit in DAILY_UNITS.items():
+        values = daily[key]
+        if data["daily_units"][key] != unit or len(values) != HORIZON:
+            raise ValueError("Incomplete historical weather")
+    days = [
+        Day(
+            date=date,
+            rain_mm=daily["rain_sum"][i] + daily["showers_sum"][i],
+            et0_mm=daily["et0_fao_evapotranspiration"][i],
+            temp_c=daily["temperature_2m_mean"][i],
+        )
+        for i, date in enumerate(daily["time"])
+    ]
+    return HistoricalWeek(
+        timezone=data["timezone"],
+        fetched_at=fetched_at,
+        grid_latitude=data["latitude"],
+        grid_longitude=data["longitude"],
+        days=days,
+    )
+
+
+@router.get("/weather/history")
+async def history(
+    latitude: Annotated[float, Query(ge=-90, le=90)],
+    longitude: Annotated[float, Query(ge=-180, le=180)],
+    start_date: dt.date,
+) -> HistoricalWeek:
+    if start_date < dt.date(1940, 1, 1) or start_date + dt.timedelta(
+        days=6
+    ) > dt.datetime.now(dt.UTC).date() - dt.timedelta(days=7):
+        raise HTTPException(
+            422, "Choose a seven-day period ending at least seven days ago."
+        )
+    params = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "start_date": start_date.isoformat(),
+        "end_date": (start_date + dt.timedelta(days=6)).isoformat(),
+        "daily": ",".join(DAILY_UNITS),
+        "timezone": "auto",
+    }
+    try:
+        async with asyncio.timeout(12), httpx.AsyncClient(timeout=8) as client:
+            response = await client.get(ARCHIVE_URL, params=params)
+            response.raise_for_status()
+            return parse_history(response.json(), dt.datetime.now(dt.UTC), start_date)
+    except (TimeoutError, httpx.TimeoutException) as exc:
+        raise HTTPException(504, "Historical weather timed out.") from exc
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError) as exc:
+        raise HTTPException(
+            502, "Historical weather is unavailable or incomplete."
+        ) from exc
+
+
 @router.get("/weather")
 async def forecast(
     response: Response,
@@ -124,7 +190,9 @@ async def forecast(
         data = result.json()
         report = parse_forecast(data, dt.datetime.now(dt.UTC))
     except (ValueError, TypeError, KeyError, OverflowError) as exc:
-        raise HTTPException(502, "Open-Meteo returned incomplete or outdated data.") from exc
+        raise HTTPException(
+            502, "Open-Meteo returned incomplete or outdated data."
+        ) from exc
     # Expire at local midnight even if the five-minute cache would live longer.
     local = data["utc_offset_seconds"] + int(report.fetched_at.timestamp())
     ttl = min(300, 86400 - local % 86400)
