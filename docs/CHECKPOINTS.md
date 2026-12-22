@@ -5,16 +5,18 @@ The checklist tracks exit criteria. Partial work remains unchecked. Review the e
 - [x] M0 • Preserve the original brief, software-only decision, project context, engineering skill and feature gates.
 - [x] M1 • Start locally from a migrated database, build the client and execute automated checks.
 - [x] M2 • Accounts and security — test registration, login, logout, ownership, session expiry and abuse controls.
-- [ ] M2 • Farm management — save, reopen, edit and remove multiple farms with a history of changes.
+- [x] M2 • Farm management — save, reopen, edit and remove multiple farms with a history of changes.
 - [x] M2 • Zoning — map, edit and validate polygons, compute area and compare independently configured zones.
 - [ ] M3 • Weather — retrieve forecasts and history with location, attribution, freshness, uncertainty and visible failures.
 - [ ] M4 • Virtual sensors — check water balance, temperature and soil parameters against real data.
 - [ ] M4 • Stress assessment — calibrate zone warnings, evaluate labelled cases and explain uncertainty.
 - [ ] M5 • Digital twin — reconcile stored zone states with dated observations and reproduce past runs.
 - [x] M5 • Scenario comparison — compare delay, dose and waiting using identical weather and starting storage.
+- [x] M5 • Saved runs — review immutable inputs, model output and the original zone after a farm edit.
 - [ ] M5 • Irrigation optimisation — compare with baseline and test dose and timing choices against independently measured outcomes.
 - [ ] M5 • Explanations — expose inputs, model assumptions, reasons and uncertainty.
-- [ ] M6 • Satellite health — process dated Sentinel-2 imagery with cloud masks and NDVI history by zone.
+- [x] M6 • Zone NDVI lookup — retrieve dated Sentinel-2 reflectance and classification bands, compute a masked zone mean and browse earlier acquisitions.
+- [ ] M6 • Satellite layers — display spatial NDVI maps, retain observation series and compare zone trends across acquisitions.
 - [ ] M7 • Dashboard — navigate maps, weather, projections, interventions and historical layers on phones and desktops.
 - [ ] M7 • Alerts — verify event generation, stale data handling, deduplication and notification history.
 - [ ] M7 • Reports — export historical comparisons with units, timestamps, sources and model versions.
@@ -43,8 +45,20 @@ Tested on Windows with Python 3.12, Node 24, npm 11 and SQLite. Run commands fro
 
 An initial map teardown error led to disabling animated fitting and stopping the map on cleanup. Repeated navigation then passed on fresh databases. A build-dependent routing failure led to serving static assets under /assets only and adding a regression test.
 
-### Remaining work
+### Open items at the first prototype checkpoint
 
 Farm and zone settings persist. Edits replace the current version. The next increment should preserve dated revisions, forecast provenance and immutable simulation inputs and outputs. Add history views and test replay after a farm edit. The browser currently loads every farm page for the account. Profile this before scaling to large portfolios.
 
 Weather history, forecast uncertainty, satellite layers, alerts and independent field evaluation remain open. The current model cannot infer soil parameters from crop names, diagnose stress or establish savings. The map illustration only represents the sample farm. Actual boundaries are user drawn. The browser test deliberately blocks remote tiles and verifies the fallback. Shared deployment requires separate reviews and a live database benchmark.
+
+### Farm records and Sentinel-2 milestone
+
+Farm creation and edits now write a dated snapshot in the same transaction as the farm change. Migration d2832474f933 records the current state of existing farms as imported at migration time. Earlier edits cannot be reconstructed. Saved runs include the selected zone, a revision reference, seven weather inputs with client-reported provenance, irrigation choices and the server-computed model result. Repeating a successful save with the same request identifier returns the original run. Farm deletion removes the associated history.
+
+The satellite reader searches Earth Search for up to 20 recent scenes in a 30-day window. It selects the first footprint that covers the zone and reads bounded red, near-infrared and scene classification windows. It applies each reflectance band's scale and offset, retains SCL classes 4, 5 and 6 using nearest-neighbour sampling, excludes invalid reflectance and reports usable pixels alongside the mean NDVI. A wholly masked scene has no mean. Historical lookups use the current saved boundary. Online lookup availability depends on the catalogue and imagery host. [Earth Search collection information](https://github.com/Element84/earth-search)
+
+| Check | Observed result |
+| --- | --- |
+| Backend suite | 58 tests passed, with one existing Starlette test-client deprecation warning. Coverage includes upgrading an existing SQLite farm, replay after an edit, duplicate saves, account isolation, deletion and a masked NDVI calculation. |
+| Frontend | Both unit tests passed. The production build completed. Chrome saved and reopened a simulation, reviewed a pre-edit farm record, and exercised the satellite controls against a fixture. |
+| Live imagery | A sample rectangle from (75.850, 30.900) to (75.852, 30.902) returned scene S2B_T43REQ_20250327T054910_L2A on March 27, 2025. Mean NDVI was 0.332617 across 418 usable pixels. This validates retrieval and processing for that scene. |

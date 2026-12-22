@@ -1,4 +1,4 @@
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from backend.auth import Owner
-from backend.database import DB, Farm, Zone
+from backend.database import DB, Farm, FarmRevision, Zone
 
 router = APIRouter(prefix="/api/farms", tags=["Farms"])
 geod = Geod(ellps="WGS84")
@@ -91,6 +91,12 @@ class FarmView(FarmData):
     zones: list[ZoneData]
 
 
+def record_revision(db: DB, farm: Farm, kind: Literal["created", "edited"]) -> None:
+    db.flush()
+    snapshot = FarmView.model_validate(farm).model_dump(mode="json")
+    db.add(FarmRevision(farm_id=farm.id, kind=kind, farm=snapshot))
+
+
 def owned_farm(farm_id: int, user: Owner, db: DB) -> Farm:
     farm = db.scalar(select(Farm).where(Farm.owner_id == user.id, Farm.id == farm_id))
     if farm is None:
@@ -127,6 +133,7 @@ def create_farm(data: FarmInput, user: Owner, db: DB):
         owner_id=user.id, zones=data.zone_rows(), **data.model_dump(exclude={"zones"})
     )
     db.add(farm)
+    record_revision(db, farm, "created")
     db.commit()
     return farm
 
@@ -139,6 +146,7 @@ def update_farm(farm_id: FarmID, data: FarmInput, user: Owner, db: DB):
     farm.zones.clear()
     db.flush()
     farm.zones = data.zone_rows()
+    record_revision(db, farm, "edited")
     db.commit()
     return farm
 

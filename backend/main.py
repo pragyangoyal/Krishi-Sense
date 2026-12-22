@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import auth, farms, twin, weather
+from backend import auth, farms, records, satellite, twin, weather
 from backend.database import DB, database_url, make_engine
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -96,6 +96,8 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(farms.router)
+    app.include_router(records.router)
+    app.include_router(satellite.router)
     app.include_router(twin.router)
     app.include_router(weather.router)
     # A catch-all static mount would swallow API redirects and 404s.

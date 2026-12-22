@@ -1,0 +1,20 @@
+.record-link {
+  justify-content: space-between;
+  gap: 1em;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.record-link:hover {
+  background: #f0f8f2;
+  border-color: #80ab95;
+}
+.record-link p {
+  font-weight: 400;
+}
+.record-link span {
+  font-size: 13px;
+  color: var(--green);
+}

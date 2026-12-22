@@ -1,5 +1,6 @@
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -7,6 +8,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     UniqueConstraint,
@@ -88,3 +90,38 @@ class Zone(Base):
     water_mm: Mapped[float]
     kc: Mapped[float]
     boundary: Mapped[list[list[float]] | None] = mapped_column(JSON)
+
+
+def utc_timestamp() -> str:
+    # ISO 8601 preserves the offset when SQLite round-trips timestamps.
+    return datetime.now(UTC).isoformat()
+
+
+class FarmRevision(Base):
+    __tablename__ = "farm_revisions"
+    __table_args__ = (UniqueConstraint("farm_id", "id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int] = mapped_column(ForeignKey("farms.id", ondelete="CASCADE"))
+    created_at: Mapped[str] = mapped_column(String(32), default=utc_timestamp)
+    kind: Mapped[str] = mapped_column(String(12))
+    farm: Mapped[dict] = mapped_column(JSON)
+
+
+class SavedRun(Base):
+    __tablename__ = "saved_runs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["farm_id", "revision_id"],
+            ["farm_revisions.farm_id", "farm_revisions.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("farm_id", "request_id"),
+        Index("ix_runs_farm_id", "farm_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    farm_id: Mapped[int]
+    revision_id: Mapped[int]
+    request_id: Mapped[str] = mapped_column(String(36))
+    created_at: Mapped[str] = mapped_column(String(32), default=utc_timestamp)
+    inputs: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)

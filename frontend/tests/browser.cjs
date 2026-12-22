@@ -72,6 +72,31 @@ const assert = require("node:assert/strict");
       await p.locator(".tiles").click({ position: { x, y } });
     await click("Save farm");
     await btn("My mapped farm").waitFor();
+    await p.route("**/ndvi?**", (route) =>
+      route.fulfill({
+        json: {
+          source: "Test fixture",
+          scene_id: "test-scene",
+          acquired_at: "2025-03-27T05:50:00Z",
+          cloud_pct: 2,
+          ndvi: 0.333,
+          clear_pixels: 418,
+          total_pixels: 418,
+          clear_pct: 100,
+        },
+      }),
+    );
+    await click("Find observation");
+    await p.getByText("Mean NDVI 0.333").waitFor();
+    await click("Find earlier observation");
+    await p.getByText("Mean NDVI 0.333").waitFor();
+    await click("Run simulation");
+    await click("Save run");
+    await p.getByText("Saved in farm history.").waitFor();
+    await p
+      .getByRole("navigation")
+      .getByRole("button", { name: "Overview" })
+      .click();
     await p.locator(".leaflet-tooltip").waitFor();
     await p.getByText("Some map tiles unavailable").waitFor();
     await p.reload();
@@ -85,6 +110,23 @@ const assert = require("node:assert/strict");
     await p.getByLabel("Available water (mm)").fill("23");
     await click("Save farm");
     await btn("Edited Farm").waitFor();
+    await click("Records");
+    await p.locator(".record-link").first().click();
+    await p.getByRole("heading", { name: "Saved simulation" }).waitFor();
+    await click("Close");
+    await click("Farm records");
+    await p
+      .getByRole("button", { name: /Farm created.*My mapped farm/ })
+      .click();
+    await p
+      .locator("dialog")
+      .getByRole("heading", { name: "My mapped farm" })
+      .waitFor();
+    await click("Close");
+    await p
+      .getByRole("navigation")
+      .getByRole("button", { name: "Overview" })
+      .click();
     await p.getByText("23 / 75 mm").click();
     await p
       .getByText(/Selected zone has no boundary|Some map tiles unavailable/)

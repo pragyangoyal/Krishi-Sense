@@ -1,17 +1,10 @@
 """Run the real migrations, HTTP handlers and cookie flow against temporary databases."""
 
-from pathlib import Path
-
-import pytest
-from alembic import command
-from alembic.config import Config
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.auth import COOKIE
 from backend.database import LoginSession, User, Zone
-from backend.main import create_app
 
 ACCOUNT = {"email": "Arun@example.org", "password": "example-only-42"}
 ZONE = {
@@ -27,16 +20,6 @@ ZONE = {
 }
 FARM = {"name": "Sample", "latitude": 30, "longitude": 75, "zones": [ZONE]}
 SQUARE = [[75, 30], [75.001, 30], [75.001, 30.001], [75, 30.001]]
-
-
-@pytest.fixture()
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
-    monkeypatch.setenv("COOKIE_SECURE", "true")
-    config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
-    command.upgrade(config, "head")
-    with TestClient(create_app(), base_url="https://testserver") as c:
-        yield c
 
 
 def register(client, email=ACCOUNT["email"]):

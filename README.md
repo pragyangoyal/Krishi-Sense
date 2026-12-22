@@ -11,7 +11,10 @@ The model is uncalibrated. Results depend on the starting conditions you enter. 
 3. Choose **Get forecast** to send the farm coordinates to Open-Meteo. Check the source and dates before comparing. A failed request leaves the previous inputs visible with an error. Switching farms or reloading resets the weather to the sample.
 4. Choose **Sign in** and **Create account** to save your own farm on this installation. Under **My farms**, select **Add farm**. Set the location, crop and model inputs for each zone. Enter area in hectares or select **Draw boundary** and click three or more corners. Saving calculates the polygon area. Use **Undo** or **Clear shape** to revise the boundary.
 
-The interactive maps for saved farms request OpenStreetMap tiles for the visible area. The coordinates determine forecast location independently of the polygons. Opening a saved farm restores the last saved inputs. Simulation results do not change the initial water or create a historical record.
+5. In the lab for a saved farm, save the run. Open **Records** and select the farm to review its revisions and saved comparisons. Each comparison keeps the zone, weather, model version, inputs and results from the time of saving. A later farm edit creates a new revision. Deleting the farm also deletes its records.
+6. On **Overview**, select a mapped zone and use **Find observation**. Choose a UTC date to search for an acquisition in the preceding month. Use **Find earlier observation** to compare dates. Check the number of usable pixels before interpreting the zone mean.
+
+The interactive maps for saved farms request OpenStreetMap tiles for the visible area. The farm pin determines forecast location. The zone polygon determines the satellite footprint. Satellite requests and live weather require internet access.
 
 ## Start on Windows
 
@@ -53,6 +56,9 @@ Open [the interactive API reference](http://127.0.0.1:8000/docs) or [the schema]
 | GET, PUT or DELETE /api/farms/{id} | Read, replace or remove a farm and its ordered zones |
 | GET /api/weather | Fetch seven local days by latitude and longitude |
 | POST /api/simulate | Compare four choices and an unranked repeated-dose baseline |
+| GET /api/farms/{id}/revisions | Page through farm snapshots, newest first |
+| POST or GET /api/farms/{id}/runs | Save an irrigation comparison or read earlier runs |
+| GET /api/farms/{id}/zones/{index}/ndvi | Look up a dated Sentinel-2 observation for a saved polygon |
 
 The default SQLite file is `krishisense.db`. Back it up before changing schemas. The local database contains private records, including password hashes. Do not commit it. Set `DATABASE_URL` in the process environment for both migrations and the server to use another database. The PostgreSQL driver uses the `postgresql+psycopg` URL scheme. Polygons use JSON coordinates with geodesic area calculation in Python. PostGIS and live PostgreSQL testing are pending.
 

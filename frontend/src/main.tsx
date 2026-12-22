@@ -17,6 +17,7 @@ import {
   PencilLine,
   Layers,
   Wheat,
+  History,
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "@fontsource-variable/inter/index.css";
@@ -36,11 +37,13 @@ import {
 import { FieldMap, colors } from "./Map";
 import { Editor, Account, Modal } from "./Editor";
 import { Comparison, Weather, Chart } from "./Insights";
+import { Records, SaveRun } from "./Records";
+import { SatellitePanel } from "./SatellitePanel";
 import "./style.css";
 
-type Page = "Overview" | "Simulation lab" | "My farms";
-const tabs = [LayoutDashboard, FlaskConical, MapPinned];
-const pages: Page[] = ["Overview", "Simulation lab", "My farms"];
+type Page = "Overview" | "Simulation lab" | "My farms" | "Records";
+const tabs = [LayoutDashboard, FlaskConical, MapPinned, History];
+const pages: Page[] = ["Overview", "Simulation lab", "My farms", "Records"];
 const blank: Farm = {
   ...demo,
   id: -1,
@@ -209,6 +212,11 @@ function Dashboard({
           </section>
           {chart}
           {weather}
+          <SatellitePanel
+            key={JSON.stringify([farm.id, index, zone.boundary])}
+            farm={farm}
+            index={index}
+          />
         </>
       ) : (
         <>
@@ -264,6 +272,7 @@ function Dashboard({
             </button>
           </section>
           {result && <Comparison {...props} result={result} />}
+          {result && <SaveRun farm={farm} {...props} result={result} />}
           <section className="card atlas">
             <FieldMap farm={farm} index={index} select={select} />
           </section>
@@ -436,7 +445,32 @@ function App() {
             {error} <button onClick={() => setError("")}>Dismiss</button>
           </p>
         )}
-        {page === "My farms" ? (
+        {page === "Records" ? (
+          <>
+            <div className="heading">
+              <div>
+                <h1>Farm records</h1>
+                <label>
+                  Farm
+                  <select
+                    value={id}
+                    onChange={(e) => {
+                      setId(+e.target.value);
+                      select(0);
+                    }}
+                  >
+                    {all.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+            <Records key={farm.id} farm={farm} />
+          </>
+        ) : page === "My farms" ? (
           <>
             <div className="heading">
               <div>
@@ -611,7 +645,10 @@ function App() {
       )}
       {remove && (
         <Modal title="Delete farm?" close={() => setRemove(null)}>
-          <p>This permanently deletes {remove.name} and all its zones.</p>
+          <p>
+            This permanently deletes {remove.name}, its zones, historical
+            records and saved simulations.
+          </p>
           <button className="primary danger" onClick={destroy}>
             Delete farm
           </button>
