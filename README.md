@@ -4,6 +4,12 @@ KrishiSense is a local software prototype for comparing irrigation decisions acr
 
 The model is uncalibrated. Results depend on the starting conditions you enter. Use the comparison for experiments only. No physical sensors or actuators are involved.
 
+## Live deployment
+
+Open the deployed dashboard from any device at [KrishiSense Live](https://krishi-sense-lj5w.onrender.com).
+
+The application is hosted on Render from the `main` branch. The live service uses FastAPI, the built React client and a Render PostgreSQL database. The free web service may sleep after inactivity. The free PostgreSQL database is temporary and expires on January 22, 2027; upgrade it or replace it with a long-term database before then if the hosted application must continue operating.
+
 ## Try the prototype
 
 1. Open [the dashboard](http://127.0.0.1:8000) once the server is running. Green Valley Farm, its map, starting values and weather are fictional examples.
